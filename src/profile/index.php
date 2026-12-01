@@ -71,8 +71,7 @@ $activePage = 'profile';
     <link rel="stylesheet" href="../css/profile.css">
 
     <!-- Font Awesome icons -->
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://kit.fontawesome.com/90b5aa2433.js" crossorigin="anonymous"></script>
 </head>
 
 <body class="profile-page">
@@ -410,7 +409,7 @@ require_once __DIR__ . '/../includes/header.php';
     </div>
 
 </div>
-
+dash
 <?php
 // Shared dashboard footer.
 // This should close the main content and dashboard wrappers.
