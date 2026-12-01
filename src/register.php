@@ -1,42 +1,60 @@
-
-
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+if (empty($_SESSION['auth_csrf'])) {
+    $_SESSION['auth_csrf'] = bin2hex(random_bytes(32));
+}
 
 $errors = [];
 $success = "";
 
 // Process the form when submitted
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    error_log("=== NEW REGISTRATION TEST ===");
-
-    error_log("POST contains password: " .
-        (array_key_exists("password", $_POST) ? "YES" : "NO")
-    );
-
-    error_log("Password length immediately after POST: " .
-        strlen($_POST["password"] ?? "")
-    );
-
-    error_log("Confirm password length: " .
-        strlen($_POST["confirm_password"] ?? "")
-    );
+    $submittedToken = $_POST["csrf_token"] ?? null;
+    if (
+        !is_string($submittedToken) ||
+        !isset($_SESSION["auth_csrf"]) ||
+        !hash_equals($_SESSION["auth_csrf"], $submittedToken)
+    ) {
+        $errors[] = "Your session token is invalid. Please refresh the page and try again.";
+    }
     // 1. Get form data
-    $full_name = trim($_POST["full_name"] ?? "");
-    $email = mb_strtolower(trim($_POST["email"] ?? ""));
-    $password = $_POST["password"] ?? "";
-    $confirm_password = $_POST["confirm_password"] ?? "";
-    $role = $_POST["role"] ?? "";
+    $fullNameInput = $_POST["full_name"] ?? '';
+    $emailInput = $_POST["email"] ?? '';
+    $passwordInput = $_POST["password"] ?? '';
+    $confirmInput = $_POST["confirm_password"] ?? '';
+    $roleInput = $_POST["role"] ?? '';
+
+    $full_name = is_string($fullNameInput) ? trim($fullNameInput) : '';
+    $email = is_string($emailInput) ? mb_strtolower(trim($emailInput), 'UTF-8') : '';
+    $password = is_string($passwordInput) ? $passwordInput : '';
+    $confirm_password = is_string($confirmInput) ? $confirmInput : '';
+    $role = is_string($roleInput) ? $roleInput : '';
+
+    if (
+        !is_string($fullNameInput) ||
+        !is_string($emailInput) ||
+        !is_string($passwordInput) ||
+        !is_string($confirmInput) ||
+        !is_string($roleInput)
+    ) {
+        $errors[] = "Invalid form submission.";
+    }
 
     // 2. Validate full name
     if ($full_name === "") {
         $errors[] = "Full name is required.";
+    } elseif (mb_strlen($full_name, 'UTF-8') > 150) {
+        $errors[] = "Full name must be 150 characters or fewer.";
     }
 
     // 3. Validate email
     if ($email === "") {
         $errors[] = "Email is required.";
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors[] = "Please enter a valid email address.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
+        $errors[] = "Please enter a valid email address (254 characters or fewer).";
     }
 
     // 4. Validate password
@@ -77,15 +95,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $errors[] = "This email is already registered.";
 
             }else {
-                error_log("Password length before hashing: " . strlen($password));
-
-                // 1. Generate password hash
+                // Hash the password before storing it.
                 $password_hash = password_hash($password, PASSWORD_DEFAULT);
-
-                error_log("REGISTER TEST: Password length: " . strlen($password));
-                error_log("REGISTER TEST: Hash verification: " .
-                    (password_verify($password, $password_hash) ? "PASS" : "FAIL")
-                );
                 // 2. Start transaction
                 $pdo->beginTransaction();
 
@@ -104,26 +115,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 // 4. Get the newly inserted user ID
                 $user_id = $pdo->lastInsertId();
 
-                // 5. Retrieve the stored password hash
-                $checkHash = $pdo->prepare(
-                    "SELECT password_hash FROM users WHERE id = ?"
-                );
+                // 5. Create the user's profile.
 
-                $checkHash->execute([$user_id]);
-
-                $stored_hash = $checkHash->fetchColumn();
-
-                // 6. Verify the stored hash
-                if (
-                    $stored_hash === false ||
-                    !password_verify($password, $stored_hash)
-                ) {
-                    throw new PDOException(
-                        "Stored password hash verification failed."
-                    );
-                }
-
-                // 7. Insert user profile
                 $insertProfile = $pdo->prepare(
                     "INSERT INTO profiles (user_id, full_name)
                     VALUES (?, ?)"
@@ -134,7 +127,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $full_name
                 ]);
 
-                // 8. Commit transaction
+                // 6. Commit transaction
                 $pdo->commit();
 
                 $success = "Account created successfully! You can now log in.";
@@ -236,6 +229,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             <!-- Registration form -->
             <form action="register.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['auth_csrf'], ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-group">
 

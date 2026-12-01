@@ -84,7 +84,7 @@
         <p>No matching dashboard items found.</p>
     </div>
     <?php require_once "./includes/footer.php"; ?>
-    
+<script src="./js/main.js"></script>    
 </body>
-<script src="./js/main.js"></script>
+
 </html>

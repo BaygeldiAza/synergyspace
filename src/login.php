@@ -1,5 +1,11 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+if (empty($_SESSION['auth_csrf'])) {
+    $_SESSION['auth_csrf'] = bin2hex(random_bytes(32));
+}
 
 require_once __DIR__ . "/config/database.php";
 
@@ -8,9 +14,24 @@ $email = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
+    $submittedToken = $_POST["csrf_token"] ?? null;
+    if (
+        !is_string($submittedToken) ||
+        !isset($_SESSION["auth_csrf"]) ||
+        !hash_equals($_SESSION["auth_csrf"], $submittedToken)
+    ) {
+        $errors[] = "Your session token is invalid. Please refresh the page and try again.";
+    }
+
     // Get form data
-    $email = mb_strtolower(trim($_POST["email"] ?? ""));
-    $password = $_POST["password"] ?? "";
+    $emailInput = $_POST["email"] ?? '';
+    $passwordInput = $_POST["password"] ?? '';
+    $email = is_string($emailInput) ? mb_strtolower(trim($emailInput), 'UTF-8') : '';
+    $password = is_string($passwordInput) ? $passwordInput : '';
+
+    if (!is_string($emailInput) || !is_string($passwordInput)) {
+        $errors[] = "Invalid form submission.";
+    }
 
     // Validate email
     if ($email === "") {
@@ -150,6 +171,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             <!-- Login form -->
             <form action="login.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['auth_csrf'], ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-group">
 

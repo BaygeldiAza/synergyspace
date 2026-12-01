@@ -31,7 +31,7 @@ function getCurrentUserAccount(PDO $pdo)
 function getCurrentUserProfile(PDO $pdo)
 {
     $stmt = $pdo->prepare(
-        'SELECT user_id, full_name, bio, location, profile_image, created_at, update_at
+        'SELECT user_id, full_name, bio, location, profile_image
          FROM profiles
          WHERE user_id = ?
          LIMIT 1'
@@ -146,7 +146,7 @@ function saveCurrentUserSkills(PDO $pdo, array $skillIds, $newSkillName)
             throw new InvalidArgumentException('The skill name is too long.');
         }
 
-        $lockName = 'skill:' . substr(hash('sha256', mb_strtolower($newSkillName, 'UTF-8')), 0, 59);
+        $lockName = 'skill:' . substr(hash('sha256', mb_strtolower($newSkillName, 'UTF-8')), 0, 58);
         $lockStmt = $pdo->prepare('SELECT GET_LOCK(?, 10)');
         $lockStmt->execute([$lockName]);
         if ((int) $lockStmt->fetchColumn() !== 1) {

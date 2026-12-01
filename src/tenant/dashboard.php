@@ -14,7 +14,10 @@ requireRole("tenant");
     <script src="https://kit.fontawesome.com/90b5aa2433.js" crossorigin="anonymous"></script>
 </head>
 <body>
-    <?php require_once __DIR__ . '/../includes/header.php'; ?>
+    <?php
+    $activePage = 'dashboard';
+    require_once __DIR__ . '/../includes/header.php';
+    ?>
     <section class="dashboard-welcome">
         <div>
             <span>Tenant workspace</span>

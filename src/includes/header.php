@@ -10,12 +10,18 @@ $headerUserImage = null;
 $headerProfileLink = '/synergyspace/src/login.php';
 $headerAuthLink = '/synergyspace/src/login.php';
 $headerAuthLabel = 'Login';
+$headerDashboardLink = null;
 
 if (!empty($_SESSION['user_id'])) {
     $headerUserId = (int) $_SESSION['user_id'];
     $headerProfileLink = '/synergyspace/src/profile/index.php';
     $headerAuthLink = '/synergyspace/src/logout.php';
     $headerAuthLabel = 'Logout';
+    if (($_SESSION['role'] ?? null) === 'owner') {
+        $headerDashboardLink = '/synergyspace/src/owner/dashboard.php';
+    } elseif (($_SESSION['role'] ?? null) === 'tenant') {
+        $headerDashboardLink = '/synergyspace/src/tenant/dashboard.php';
+    }
 
     require_once __DIR__ . '/../config/database.php';
     require_once __DIR__ . '/profile_functions.php';
@@ -29,17 +35,19 @@ if (!empty($_SESSION['user_id'])) {
     $headerProfile = $headerProfileStmt->fetch();
 
     if ($headerProfile) {
-        $headerUserName = $headerProfile['full_name'];
+        $headerUserName = trim((string) ($headerProfile['full_name'] ?? ''));
         $headerUserImage = profileCurrentUserImageUrl(
-            $headerProfile['profile_image'],
+            $headerProfile['profile_image'] ?? null,
             '/synergyspace/src/uploads/profiles/'
         );
-        $headerParts = preg_split('/\s+/', trim($headerUserName));
-        $headerUserInitial = mb_strtoupper(mb_substr($headerParts[0] ?? 'U', 0, 1));
-    } else {
-        $headerUserName = $_SESSION['email'] ?? 'Member';
-        $headerUserInitial = mb_strtoupper(mb_substr($headerUserName, 0, 1));
     }
+
+    if ($headerUserName === '' || $headerUserName === 'Guest') {
+        $headerUserName = (string) ($_SESSION['email'] ?? 'Member');
+    }
+
+    $headerParts = preg_split('/\s+/', trim($headerUserName));
+    $headerUserInitial = mb_strtoupper(mb_substr($headerParts[0] ?? 'U', 0, 1, 'UTF-8'), 'UTF-8');
 }
 
 $activePage = $activePage ?? 'home';
@@ -53,6 +61,11 @@ $activePage = $activePage ?? 'home';
         </a>
 
         <nav class="sidebar-nav" aria-label="Main navigation">
+            <?php if ($headerDashboardLink !== null): ?>
+                <a href="<?= htmlspecialchars($headerDashboardLink, ENT_QUOTES, 'UTF-8') ?>" class="<?= $activePage === 'dashboard' ? 'active' : '' ?>">
+                    <i class="fas fa-gauge"></i><span>Dashboard</span>
+                </a>
+            <?php endif; ?>
             <a href="/synergyspace/src/index.php" class="<?= $activePage === 'home' ? 'active' : '' ?>">
                 <i class="fas fa-house"></i><span>Home</span>
             </a>
@@ -77,7 +90,7 @@ $activePage = $activePage ?? 'home';
         </nav>
 
         <a class="sidebar-logout" href="<?= $headerAuthLink ?>">
-            <i class="fas fa-right-from-bracket"></i><span><?= htmlspecialchars($headerAuthLabel) ?></span>
+            <i class="fas fa-right-from-bracket"></i><span><?= htmlspecialchars($headerAuthLabel, ENT_QUOTES, 'UTF-8') ?></span>
         </a>
     </aside>
 
@@ -94,12 +107,12 @@ $activePage = $activePage ?? 'home';
                     <span class="notification-dot"></span>
                 </button>
                 <?php if ($headerUserImage): ?>
-                    <img class="avatar" src="<?= htmlspecialchars($headerUserImage) ?>" alt="">
+                    <img class="avatar" src="<?= htmlspecialchars($headerUserImage, ENT_QUOTES, 'UTF-8') ?>" alt="">
                 <?php else: ?>
-                    <span class="avatar"><?= htmlspecialchars($headerUserInitial) ?></span>
+                    <span class="avatar"><?= htmlspecialchars($headerUserInitial, ENT_QUOTES, 'UTF-8') ?></span>
                 <?php endif; ?>
                 <a class="topbar-profile" href="<?= $headerProfileLink ?>">
-                    <strong><?= htmlspecialchars($headerUserName) ?></strong>
+                    <strong><?= htmlspecialchars($headerUserName, ENT_QUOTES, 'UTF-8') ?></strong>
                     <small>View profile</small>
                 </a>
             </div>
